@@ -9,13 +9,15 @@ const jobsDir = fileURLToPath(new URL('../src/content/jobs', import.meta.url));
 const expectedRoleCount = readdirSync(jobsDir).filter((f) => f.endsWith('.md')).length;
 
 test.describe('Open roles listing', () => {
-    test('shows the roles grid with all postings', async ({ page }) => {
+    test('shows all postings with a location label on every card', async ({ page }) => {
         await page.goto('/');
         await expect(page.getByRole('heading', { name: 'Open roles' })).toBeVisible();
 
         const grid = page.getByTestId('roles-grid');
+        const cards = grid.getByTestId('role-card');
         await expect(grid).toBeVisible();
-        await expect(page.getByTestId('role-card')).toHaveCount(expectedRoleCount);
+        await expect(cards).toHaveCount(expectedRoleCount);
+        await expect(cards.filter({ has: page.getByTestId('role-location') })).toHaveCount(expectedRoleCount);
     });
 
     test('links through to a role detail page', async ({ page }) => {
@@ -31,14 +33,13 @@ test.describe('Open roles listing', () => {
         { title: 'Senior Frontend Engineer', location: 'Remote (US & Canada)' },
         { title: 'Financial Analyst', location: 'Woodinville, WA, USA' },
     ]) {
-        test(`keeps ${title} location on details, not starter cards`, async ({ page }) => {
+        test(`shows the ${title} location on its card and detail page`, async ({ page }) => {
             await page.goto('/');
             const card = page.getByTestId('role-card').filter({
                 has: page.getByRole('heading', { name: title, exact: true }),
             });
 
-            await expect(card).toBeVisible();
-            await expect(card.getByText(location, { exact: true })).toHaveCount(0);
+            await expect(card.getByTestId('role-location').getByText(location, { exact: true })).toBeVisible();
             await card.click();
             await expect(page.getByText(location, { exact: true })).toBeVisible();
         });
